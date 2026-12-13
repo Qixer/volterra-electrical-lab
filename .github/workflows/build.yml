@@ -1,10 +1,10 @@
-name: Build VOLTERRA Electrical Lab
+name: Build VOLTERRA APK
 
-on:
+'on':
   workflow_dispatch:
   push:
     paths:
-      - '*.zip'
+      - 'VOLTERRA_Electrical_Lab.zip'
       - '.github/workflows/build.yml'
 
 jobs:
@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download project
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Install Java 17
@@ -21,19 +21,33 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      -       - name: Install Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -q VOLTERRA_Electrical_Lab.zip -d project
+        run: |
+          unzip -q VOLTERRA_Electrical_Lab.zip -d .
+          echo "Archive contents:"
+          unzip -Z1 VOLTERRA_Electrical_Lab.zip | head -80
 
       - name: Build APK
-        run:
-# rebuild
+        run: |
+          if [ -d "iek_android" ]; then
+            cd iek_android
+          elif [ -f "settings.gradle" ] || [ -f "settings.gradle.kts" ] || [ -f "build.gradle" ] || [ -f "build.gradle.kts" ]; then
+            :
+          else
+            echo "Gradle project not found. Top-level files:"
+            find . -maxdepth 3 \( -name settings.gradle -o -name settings.gradle.kts -o -name build.gradle -o -name build.gradle.kts \) -print
+            exit 1
+          fi
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: VOLTERRA-Electrical-Lab-APK
+          path: '**/app/build/outputs/apk/debug/app-debug.apk'
+          if-no-files-found: error
