@@ -49,6 +49,14 @@ button.danger{border-color:#a44c49;background:#512d30}.full{width:100%;margin-to
 <h3>Щит распределительный</h3><div class="tiny muted">ЩР-01 · металлический корпус · DIN 35 мм</div>
 <div class="metric"><span>Напряжение</span><b id="voltage">230 В</b></div><div class="metric"><span>Ток нагрузки</span><b id="current">8,6 А</b></div><div class="metric"><span>Мощность</span><b id="power">1,98 кВт</b></div>
 <div class="section"><h3>Модульные аппараты</h3><div id="devices"></div></div>
+<div class="section"><h3>Электромонтаж / соединения</h3>
+<div class="tiny muted">Выбери две клеммы одного проводника и соедини их. Соединения появятся в 3D-модели.</div>
+<label class="tiny muted" for="wireFrom">Откуда</label><select id="wireFrom" class="full"></select>
+<label class="tiny muted" for="wireTo">Куда</label><select id="wireTo" class="full"></select>
+<label class="tiny muted" for="wireType">Проводник</label><select id="wireType" class="full"><option value="L">L · фаза</option><option value="N">N · нейтраль</option><option value="PE">PE · защитный</option></select>
+<button class="full primary" id="makeWire">＋ Проложить провод</button><button class="full" id="removeWire">Удалить последнее соединение</button>
+<div id="wireList" class="tiny muted" style="margin-top:7px">Соединений пока нет.</div>
+</div>
 <div class="section"><h3>Осмотр аппарата</h3><div id="inspect">Выбери автомат или УЗО в 3D-сцене либо в списке.</div></div>
 <div class="section"><div class="legend"><span><i class="dot" style="background:#b94c42"></i>L · фаза</span><span><i class="dot" style="background:#477fc0"></i>N · нейтраль</span><span><i class="dot" style="background:#3d9d70"></i>PE · защита</span></div></div>
 </aside>
@@ -140,6 +148,78 @@ function selectDevice(d){selected=d;devices.forEach(x=>x.obj.scale.setScalar(x==
 function toggleDevice(d){d.on=d.on===false?true:false;d.lever.position.y=d.on===false?-.19:-.13;d.lever.rotation.x=d.on===false?.3:-.25;d.obj.children[0].material=d.on===false?mat(0x747c7e):M.plastic;selectDevice(d);updateMetrics();toast(d.id+': '+(d.on===false?'отключён':'включён'))}
 function updateMetrics(){const load=devices.filter(d=>d.on!==false).length;const amps=(devices.filter(d=>d.on!==false&&d.kind==='mcb').length*2.15).toFixed(1);document.getElementById('current').textContent=amps+' А';document.getElementById('power').textContent=(Number(amps)*.23).toFixed(2)+' кВт';document.getElementById('voltage').textContent=load?'230 В':'0 В';document.getElementById('groups').innerHTML=devDefs.slice(1,4).map(d=>'<div class="metric"><span>'+d.group+'</span><b style="color:'+(d.on===false?'#e46b65':'#4ac18a')+'">'+(d.on===false?'OFF':'ON')+'</b></div>').join('')}
 function renderDevices(){document.getElementById('devices').innerHTML=devices.map(d=>'<div class="device" data-id="'+d.id+'"><b>'+d.id+' · '+d.rating+'</b><small>'+d.type+' · '+d.model+'</small><div class="row" style="justify-content:space-between;margin-top:6px"><span class="pill">'+d.group+'</span><span style="font-size:9px;color:'+(d.on===false?'#e46b65':'#4ac18a')+'">'+(d.on===false?'ОТКЛ':'ВКЛ')+'</span></div></div>').join('');document.querySelectorAll('.device').forEach(el=>el.onclick=()=>selectDevice(devices.find(d=>d.id===el.dataset.id)))}
+
+const wireBuildGroup=new THREE.Group();panelGroup.add(wireBuildGroup);
+const wireColors={L:0xb94c42,N:0x477fc0,PE:0x39956a};
+const wireNodes={};
+function addNode(id,label,type,x,y,z){
+ const p=new THREE.Vector3(x,y,z);
+ const s=new THREE.Mesh(new THREE.SphereGeometry(.055,16,12),mat(type==='L'?0xc45a4e:type==='N'?0x548ac6:0x48a779,.25,.3));
+ s.position.copy(p);s.userData.nodeId=id;wireBuildGroup.add(s);
+ textSprite(wireBuildGroup,label,x,y+.12,z,.035);
+ wireNodes[id]={id,label,type,pos:p,sphere:s};
+}
+addNode('SRC_L','Ввод L','L',-.72,.84,.72);
+addNode('QF0_L_IN','QF0 · вход L','L',-.43,.84,.72);
+addNode('QF0_L_OUT','QF0 · выход L','L',-.43,.02,.72);
+addNode('QF1_L_IN','QF1 · вход L','L',-.17,.84,.72);
+addNode('QF1_L_OUT','QF1 · выход L','L',-.17,.02,.72);
+addNode('QF2_L_IN','QF2 · вход L','L',.09,.84,.72);
+addNode('QF2_L_OUT','QF2 · выход L','L',.09,.02,.72);
+addNode('QF3_L_IN','QF3 · вход L','L',.35,.84,.72);
+addNode('QF3_L_OUT','QF3 · выход L','L',.35,.02,.72);
+addNode('N_BUS','N · шина','N',-.35,-.73,.58);
+addNode('PE_BUS','PE · шина','PE',.25,-.73,.58);
+addNode('LOAD_K_L','Кухня · L','L',.88,.48,.66);
+addNode('LOAD_K_N','Кухня · N','N',.88,.27,.66);
+addNode('LOAD_K_PE','Кухня · PE','PE',.88,.06,.66);
+addNode('LOAD_R_L','Комнаты · L','L',.88,-.18,.66);
+addNode('LOAD_R_N','Комнаты · N','N',.88,-.39,.66);
+addNode('LOAD_R_PE','Комнаты · PE','PE',.88,-.60,.66);
+addNode('LOAD_LIGHT_L','Свет · L','L',-.82,-.18,.66);
+addNode('LOAD_LIGHT_N','Свет · N','N',-.82,-.39,.66);
+addNode('LOAD_LIGHT_PE','Свет · PE','PE',-.82,-.60,.66);
+const builtConnections=[];
+function fillWireSelects(){
+ const a=document.getElementById('wireFrom'),b=document.getElementById('wireTo');
+ const opts=Object.values(wireNodes).map(n=>'<option value="'+n.id+'">'+n.label+'</option>').join('');
+ a.innerHTML=opts;b.innerHTML=opts;
+}
+function drawConnection(from,to,type){
+ const a=wireNodes[from].pos,b=wireNodes[to].pos;
+ const mid1=new THREE.Vector3(a.x,(a.y+b.y)/2+.12,Math.max(a.z,b.z)+.16);
+ const mid2=new THREE.Vector3(b.x,(a.y+b.y)/2+.12,Math.max(a.z,b.z)+.16);
+ const curve=new THREE.CatmullRomCurve3([a,mid1,mid2,b]);
+ const cable=new THREE.Mesh(new THREE.TubeGeometry(curve,28,.022,8,false),mat(wireColors[type],.28,.32));
+ cable.castShadow=true;wireBuildGroup.add(cable);
+ const record={from,to,type,cable};builtConnections.push(record);return record;
+}
+function refreshWireList(){
+ const el=document.getElementById('wireList');
+ el.innerHTML=builtConnections.length?builtConnections.map((c,i)=>(i+1)+'. '+wireNodes[c.from].label+' → '+wireNodes[c.to].label+' <b style="color:'+(c.type==='L'?'#d77b70':c.type==='N'?'#75a9df':'#62c18e')+'">'+c.type+'</b>').join('<br>'):'Соединений пока нет.';
+}
+function addWire(){
+ const from=document.getElementById('wireFrom').value,to=document.getElementById('wireTo').value,type=document.getElementById('wireType').value;
+ if(from===to){toast('Нельзя соединить клемму саму с собой');return}
+ if(wireNodes[from].type!==type||wireNodes[to].type!==type){toast('Ошибка: тип проводника не соответствует клеммам');return}
+ if(builtConnections.some(c=>(c.from===from&&c.to===to)||(c.from===to&&c.to===from))){toast('Такое соединение уже существует');return}
+ drawConnection(from,to,type);refreshWireList();toast('Провод '+type+' проложен в 3D-модели'); 
+}
+function removeLastWire(){const c=builtConnections.pop();if(!c){toast('Удалять нечего');return}wireBuildGroup.remove(c.cable);c.cable.geometry.dispose();c.cable.material.dispose();refreshWireList();toast('Последнее соединение удалено')}
+function graphHas(a,b,type){return builtConnections.some(c=>c.type===type&&((c.from===a&&c.to===b)||(c.from===b&&c.to===a)))}
+function runElectricalCheck(){
+ const issues=[];
+ const required=[['SRC_L','QF0_L_IN','L','Ввод фазы → QF0'],['QF0_L_OUT','QF1_L_IN','L','Питание QF1'],['QF0_L_OUT','QF2_L_IN','L','Питание QF2'],['QF0_L_OUT','QF3_L_IN','L','Питание QF3'],['QF1_L_OUT','LOAD_K_L','L','Фаза кухни'],['QF2_L_OUT','LOAD_R_L','L','Фаза комнат'],['QF3_L_OUT','LOAD_LIGHT_L','L','Фаза освещения'],['LOAD_K_N','N_BUS','N','Нейтраль кухни'],['LOAD_R_N','N_BUS','N','Нейтраль комнат'],['LOAD_LIGHT_N','N_BUS','N','Нейтраль освещения'],['LOAD_K_PE','PE_BUS','PE','Защитный проводник кухни'],['LOAD_R_PE','PE_BUS','PE','Защитный проводник комнат'],['LOAD_LIGHT_PE','PE_BUS','PE','Защитный проводник освещения']];
+ required.forEach(r=>{if(!graphHas(r[0],r[1],r[2]))issues.push(r[3])});
+ const qf0=devices.find(d=>d.id==='QF0');
+ if(qf0&&qf0.on===false)issues.push('Вводной автомат QF0 отключён');
+ const report=issues.length?'Не завершено: '+issues.length+' замечаний. '+issues.slice(0,4).join('; '):'Учебная схема соединена по контрольному перечню. Проверьте проект и измерения перед реальными работами.';
+ toast(report);document.getElementById('inspect').innerHTML='<b>Результат проверки соединений</b><br>'+report.replaceAll('; ','<br>')+'<br><span class="muted">Проверка условная, не заменяет измерения электролаборатории.</span>';
+}
+fillWireSelects();
+document.getElementById('makeWire').onclick=addWire;
+document.getElementById('removeWire').onclick=removeLastWire;
+
 devices.forEach(d=>d.on=true);renderDevices();updateMetrics();
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>cameraView(b.dataset.view));
 document.getElementById('showWalls').onclick=e=>{showWall=!showWall;room.visible=showWall;e.currentTarget.classList.toggle('active',showWall)};
@@ -147,8 +227,8 @@ document.getElementById('showCables').onclick=e=>{showCable=!showCable;wires.vis
 document.getElementById('showLabels').onclick=e=>{showLabel=!showLabel;labels.visible=showLabel;e.currentTarget.classList.toggle('active',showLabel)};
 document.getElementById('wireMode').onclick=e=>{wireMode=!wireMode;e.currentTarget.classList.toggle('active',wireMode);toast(wireMode?'Режим осмотра кабельных трасс':'Обычный режим')};
 document.getElementById('explode').onclick=e=>{exploded=!exploded;devices.forEach((d,i)=>d.obj.position.y=.42+(exploded?(i-2)*.22:0));e.currentTarget.classList.toggle('active',exploded);toast(exploded?'Взрыв-схема: аппараты разнесены':'Сборка восстановлена')};
-document.getElementById('diagnose').onclick=()=>{const off=devices.filter(d=>d.on===false);toast(off.length?'Обнаружено отключённых аппаратов: '+off.map(d=>d.id).join(', '):'Проверка пройдена: видимых отключений нет');};
-document.getElementById('reset').onclick=()=>{devices.forEach(d=>{d.on=true;d.obj.position.y=.42;d.lever.position.y=-.13;d.lever.rotation.x=-.25;d.obj.children[0].material=M.plastic});exploded=false;renderDevices();updateMetrics();toast('Сценарий восстановлен')};
+document.getElementById('diagnose').onclick=()=>{const off=devices.filter(d=>d.on===false);if(off.length){toast('Отключены аппараты: '+off.map(d=>d.id).join(', '));return}runElectricalCheck();};
+document.getElementById('reset').onclick=()=>{devices.forEach(d=>{d.on=true;d.obj.position.y=.42;d.lever.position.y=-.13;d.lever.rotation.x=-.25;d.obj.children[0].material=M.plastic});while(builtConnections.length){const c=builtConnections.pop();wireBuildGroup.remove(c.cable);c.cable.geometry.dispose();c.cable.material.dispose()}refreshWireList();exploded=false;renderDevices();updateMetrics();toast('Сценарий восстановлен')};
 document.getElementById('report').onclick=()=>{document.getElementById('reportText').innerHTML='<b>VOLTERRA FIELD REPORT / ЩР-01</b><br>Объект: учебная квартира 68,4 м²<br>Сеть: 1Ф, 230 В, TN-C-S<br>Состав: вводной автомат, групповые автоматы, УЗО, N/PE-шины.<br>Визуальная модель демонстрирует компоновку и принцип работы модульных аппаратов. Параметры условные, не являются проектом для реального монтажа.<br><br><b>Состояние:</b> '+devices.filter(d=>d.on!==false).length+' из '+devices.length+' аппаратов включено.<br><b>Контроль:</b> необходима проверка специалистом по фактической схеме и измерениям.';document.getElementById('drawer').style.display='flex'};
 document.getElementById('closeReport').onclick=()=>document.getElementById('drawer').style.display='none';
 document.getElementById('drawer').onclick=e=>{if(e.target.id==='drawer')e.currentTarget.style.display='none'};
