@@ -1,32 +1,33 @@
 name: Build VOLTERRA Electrical Lab
 
-on:
+'on':
 workflow_dispatch:
 
 jobs:
 build:
 runs-on: ubuntu-latest
-
 steps:
-  - name: Checkout repository
-    uses: actions/checkout@v4
+- name: Checkout
+uses: actions/checkout@v4
 
-  - name: Setup Java
+  - name: Java 17
     uses: actions/setup-java@v4
     with:
       distribution: temurin
       java-version: '17'
 
-  - name: Setup Gradle
+  - name: Android SDK
+    uses: android-actions/setup-android@v3
+
+  - name: Gradle
     uses: gradle/actions/setup-gradle@v4
     with:
       gradle-version: '8.9'
 
   - name: Extract project
-    run: |
-      unzip -q VOLTERRA_Electrical_Lab.zip -d project
+    run: unzip -q VOLTERRA_Electrical_Lab.zip -d project
 
-  - name: Build Android APK
+  - name: Build APK
     run: |
       cd project/iek_android
       gradle assembleDebug
