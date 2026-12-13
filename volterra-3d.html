@@ -35,7 +35,7 @@ select,input{font:inherit;color:var(--txt);background:#171c24;border:1px solid #
 <aside class="panel left"><h2>Корпус щита</h2><div class="configCard"><div class="row spread"><b>ЩРН-П-24</b><span class="badge">24M</span></div><div class="small muted" style="margin-top:5px">Навесной · пластиковый · IP31</div><div class="row spread" style="margin-top:10px"><span class="small muted">DIN-рейки</span><b>2 × 12</b></div></div>
 <h3>Габариты</h3><div class="stat"><span>Ширина</span><b>~ 300 мм</b></div><div class="stat"><span>Высота</span><b>~ 420 мм</b></div><div class="stat"><span>Глубина</span><b>~ 120 мм</b></div>
 <h3>Компоновка</h3><div class="stat"><span>Занято</span><b id="used">0 / 24 мод.</b></div><div class="stat"><span>Свободно</span><b id="free">24 мод.</b></div><div class="stat"><span>Аппаратов</span><b id="count">0</b></div>
-<h3>Выбранный аппарат</h3><div id="selectedInfo">Нажми на установленный аппарат в 3D-модели.</div>
+<h3>Выбранный аппарат</h3><div id="selectedInfo">Выбери аппарат на DIN-рейке.</div><div id="deviceControls" style="display:none;margin-top:10px"><div class="row"><button id="toggleDevice" class="primary" style="flex:1">Включить</button><button id="testDevice" style="flex:1">TEST</button></div><div class="small muted" id="deviceState" style="margin-top:7px">Состояние: —</div><div class="small muted" style="margin-top:5px">Двойное нажатие по аппарату также переключает его.</div></div>
 <div class="row" style="margin-top:9px"><button id="leftMove" style="flex:1">←</button><button id="rightMove" style="flex:1">→</button><button id="remove" class="danger" style="flex:1">Удалить</button></div>
 <div class="bottomTools"><button id="clear">Очистить</button><button id="save">Сохранить</button></div>
 </aside>
@@ -54,17 +54,17 @@ const cabinet=new T.Group();scene.add(cabinet);const devicesGroup=new T.Group();
 function box(g,x,y,z,w,h,d,m){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}
 function cyl(g,x,y,z,r,depth,m){const o=new T.Mesh(new T.CylinderGeometry(r,r,depth,20),m);o.position.set(x,y,z);o.rotation.x=Math.PI/2;o.castShadow=true;g.add(o);return o}
 function label(g,str,x,y,z,size=.1,color='#263039'){const c=document.createElement('canvas');c.width=256;c.height=64;const ctx=c.getContext('2d');ctx.fillStyle='#f1f0e9';ctx.fillRect(0,0,256,64);ctx.fillStyle=color;ctx.font='bold 30px Arial';ctx.fillText(str,8,43);const tex=new T.CanvasTexture(c);const s=new T.Sprite(new T.SpriteMaterial({map:tex}));s.position.set(x,y,z);s.scale.set(size*3.5,size,.01);g.add(s);return s}
-const floor=box(scene,0,-1.45,0,200,.1,200,mat(0x252b32));floor.receiveShadow=true;
+// No oversized floor plane: the cabinet is a standalone object with clear separation from the scene.
 box(cabinet,0,0,0,4.0,5.25,.25,shell);box(cabinet,0,0,.15,3.78,5.03,.12,inner);
 box(cabinet,0,0,.235,3.58,4.8,.08,dark);
-for(let x of [-1.83,1.83])for(let y of [-2.42,2.42]){cyl(cabinet,x,y,.27,.075,.035,steel);cyl(cabinet,x,y,.30,.027,.02,black)}
+for(let x of [-1.62,1.62])for(let y of [-2.12,2.12]){cyl(cabinet,x,y,.27,.075,.035,steel);cyl(cabinet,x,y,.30,.027,.02,black)}
 // mounting backplate, folded edges, DIN rails and support details
-box(cabinet,0,0,.31,3.45,4.55,.08,mat(0x969f9e,.4,.55));
-for(let x of [-1.66,1.66])box(cabinet,x,0,.37,.055,4.55,.11,shell);
-const rails=[];for(let row=0;row<2;row++){const y=1.05-row*2.15;const rail=box(cabinet,0,y,.53,3.25,.11,.22,steel);rails.push(rail);for(let i=0;i<13;i++){const xx=-1.52+i*.253;box(cabinet,xx,y,.65,.105,.035,.025,dark)}}
-for(let y of [2.05,-2.05]){box(cabinet,0,y,.38,3.45,.06,.12,shell)}
+box(cabinet,0,0,.31,3.02,3.98,.08,mat(0x969f9e,.4,.55));
+for(let x of [-1.49,1.49])box(cabinet,x,0,.37,.055,3.98,.11,shell);
+const rails=[];for(let row=0;row<2;row++){const y=.88-row*1.78;const rail=box(cabinet,0,y,.53,3.25,.11,.22,steel);rails.push(rail);for(let i=0;i<13;i++){const xx=-1.39+i*.23;box(cabinet,xx,y,.65,.105,.035,.025,dark)}}
+for(let y of [1.82,-1.82]){box(cabinet,0,y,.38,3.45,.06,.12,shell)}
 // top/bottom cable entry knockouts and side ribs
-for(let i=0;i<8;i++){cyl(cabinet,-1.35+i*.385,2.5,.18,.065,.025,dark);cyl(cabinet,-1.35+i*.385,-2.5,.18,.065,.025,dark)}
+for(let i=0;i<8;i++){cyl(cabinet,-1.25+i*.357,2.16,.18,.055,.025,dark);cyl(cabinet,-1.25+i*.357,-2.16,.18,.055,.025,dark)}
 // door, hinges, frame and handle
 box(doorGroup,0,0,.88,3.92,5.15,.12,shell);
 box(doorGroup,0,0,.95,3.68,4.9,.035,mat(0xcbd1ce,.25,.24));
@@ -85,29 +85,32 @@ const catalog=[
 {id:'cont2',name:'Модульный контактор',spec:'2P · 25 А',short:'25A',poles:2,kind:'cont',color:0xdce0dc},
 {id:'relay2',name:'Реле напряжения',spec:'1P · 40 А',short:'40A',poles:2,kind:'relay',color:0xdce0dc}
 ];
-let installed=[],selected=null,nextId=1;
-function makeDevice(def,row,start){const g=new T.Group();const width=def.poles*.245-.018;const center=-1.48+(start+(def.poles/2))*.253;const y=1.05-row*2.15;g.position.set(center,y,.78);
-const body=box(g,0,0,0,width,.84,.42,white);body.userData.pick=true;
-box(g,0,.32,.217,width*.82,.105,.025,red);
-label(g,def.short,0,.32,.245,.045);
-for(let p=0;p<def.poles;p++){const xx=-width/2+(p+.5)*width/def.poles;box(g,xx,.18,.224,.035,.07,.018,mat(0x525b5d));cyl(g,xx,.39,.245,.035,.025,steel);cyl(g,xx,-.39,.245,.035,.025,steel)}
-if(def.kind==='rcd'||def.kind==='dif'){box(g,0,-.05,.24,.1,.22,.045,blue);box(g,width*.27,.17,.24,.1,.07,.025,mat(0xe9e9e2))}
-else if(def.kind==='uzip'){for(let p=0;p<def.poles;p++)box(g,-width/2+(p+.5)*width/def.poles,-.08,.24,.11,.26,.045,mat(0x3c9b73))}
-else if(def.kind==='relay'||def.kind==='cont'){box(g,0,-.06,.24,width*.52,.25,.05,mat(0x343e45))}
-else {box(g,0,-.1,.24,.105,.28,.05,black);box(g,0,-.08,.275,.065,.19,.02,mat(0x343c40))}
-box(g,0,-.34,.19,width*.78,.045,.08,dark);
+let installed=[],selected=null,nextId=1,lastTap=0;
+function makeDevice(def,row,start){const g=new T.Group();const width=def.poles*.23-.014;const center=-1.39+(start+(def.poles/2))*.23;const y=.88-row*1.78;g.position.set(center,y,.78);
+const body=box(g,0,0,0,width,.76,.38,white);body.userData.pick=true;
+// Individual pole housings, molded seams and terminal wells
+for(let p=0;p<def.poles;p++){const xx=-width/2+(p+.5)*width/def.poles;box(g,xx,0,.198,width/def.poles-.012,.73,.025,mat(0xe9ece8,.08,.42));cyl(g,xx,.31,.225,.032,.022,steel);cyl(g,xx,-.31,.225,.032,.022,steel);box(g,xx,.315,.242,.055,.025,.012,black);box(g,xx,-.315,.242,.055,.025,.012,black)}
+// Manufacturer-style front label and rating strip
+box(g,0,.255,.226,width*.78,.105,.018,mat(0xf4f1e7,.02,.72));label(g,def.short,0,.255,.24,.035);
+box(g,0,.14,.23,width*.75,.035,.012,red);
+const leverMat=mat(0x252c30,.18,.35);const lever=box(g,0,-.045,.255,Math.min(.11,width*.42),.235,.065,leverMat);lever.position.y=-.045;
+box(g,0,-.045,.291,Math.min(.075,width*.3),.19,.012,mat(0x424c50));
+if(def.kind==='rcd'||def.kind==='dif'){box(g,0,-.235,.244,.09,.075,.025,blue);box(g,width*.27,.14,.245,.07,.045,.02,mat(0xe9e9e2))}
+else if(def.kind==='uzip'){for(let p=0;p<def.poles;p++)box(g,-width/2+(p+.5)*width/def.poles,-.18,.24,.09,.15,.035,mat(0x3c9b73))}
+else if(def.kind==='relay'||def.kind==='cont'){box(g,0,-.2,.24,width*.55,.14,.035,mat(0x343e45))}
+box(g,0,-.35,.2,width*.78,.035,.07,dark);
 g.userData.pick=true;g.traverse(o=>{if(o.isMesh)o.userData.owner=g});
-devicesGroup.add(g);const d={uid:nextId++,def,row,start,group:g};installed.push(d);return d}
-function layout(){for(const d of installed){const width=d.def.poles*.245-.018;d.group.position.x=-1.48+(d.start+d.def.poles/2)*.253;d.group.position.y=1.05-d.row*2.15;d.group.position.z=.78}}
-function select(d){selected=d;installed.forEach(x=>x.group.scale.setScalar(x===d?1.045:1));document.getElementById('selectedInfo').innerHTML=d?'<b>'+d.def.name+'</b><br>'+d.def.spec+'<br>Позиция: ряд '+(d.row+1)+', модуль '+(d.start+1)+'–'+(d.start+d.def.poles):'Нажми на установленный аппарат в 3D-модели.';document.getElementById('remove').disabled=!d;document.getElementById('leftMove').disabled=!d;document.getElementById('rightMove').disabled=!d}
+devicesGroup.add(g);const d={uid:nextId++,def,row,start,group:g,on:true,tripped:false};installed.push(d);return d}
+function layout(){for(const d of installed){const width=d.def.poles*.245-.018;d.group.position.x=-1.48+(d.start+d.def.poles/2)*.253;d.group.position.y=.88-d.row*1.78;d.group.position.z=.78}}
+function select(d){selected=d;installed.forEach(x=>x.group.scale.setScalar(x===d?1.045:1));document.getElementById('selectedInfo').innerHTML=d?'<b>'+d.def.name+'</b><br>'+d.def.spec+'<br>Ширина: '+d.def.poles+'M<br>Позиция: ряд '+(d.row+1)+', модуль '+(d.start+1)+'–'+(d.start+d.def.poles):'Выбери аппарат на DIN-рейке.';document.getElementById('deviceControls').style.display=d?'block':'none';if(d)updateDeviceControls();document.getElementById('remove').disabled=!d;document.getElementById('leftMove').disabled=!d;document.getElementById('rightMove').disabled=!d}
 function used(){return installed.reduce((n,d)=>n+d.def.poles,0)}
-function updateStats(){document.getElementById('used').textContent=used()+' / 24 мод.';document.getElementById('free').textContent=(24-used())+' мод.';document.getElementById('count').textContent=installed.length}
-function findSlot(poles){for(let row=0;row<2;row++){const occ=Array(12).fill(false);installed.filter(d=>d.row===row).forEach(d=>{for(let i=d.start;i<d.start+d.def.poles;i++)occ[i]=true});for(let i=0;i<=12-poles;i++){let ok=true;for(let j=i;j<i+poles;j++)if(occ[j])ok=false;if(ok)return{row,start:i}}}return null}
-function add(def){const slot=findSlot(def.poles);if(!slot){toast('Нет свободного места для '+def.poles+' мод.');return}const d=makeDevice(def,slot.row,slot.start);layout();select(d);updateStats();toast(def.name+' установлен')}
-function renderCatalog(filter=''){const el=document.getElementById('catalog');const list=catalog.filter(d=>(d.name+' '+d.spec).toLowerCase().includes(filter.toLowerCase()));document.getElementById('shown').textContent=list.length+' позиций';el.innerHTML=list.map(d=>'<div class="item"><div class="itemIcon"><div class="mini '+(d.poles>=4?'four':d.poles===2?'two':'')+' '+(d.kind==='rcd'||d.kind==='dif'?'rcd':'')+'"></div></div><div><div class="itemName">'+d.name+'</div><div class="itemSpec">'+d.spec+'</div><button class="primary" data-add="'+d.id+'">＋ Добавить</button></div></div>').join('');el.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>add(catalog.find(d=>d.id===b.dataset.add)))}
-renderCatalog();select(null);updateStats();
+function updateDeviceControls(){if(!selected)return;const state=selected.tripped?'Сработал':selected.on?'Включён':'Отключён';document.getElementById('deviceState').textContent='Состояние: '+state+(selected.tripped?' · требуется ручной сброс':'');document.getElementById('toggleDevice').textContent=selected.on?'Отключить':'Включить';document.getElementById('testDevice').style.display=(selected.def.kind==='rcd'||selected.def.kind==='dif')?'block':'none';}\nfunction updateStats(){document.getElementById('used').textContent=used()+' / 24 мод.';document.getElementById('free').textContent=(24-used())+' мод.';document.getElementById('count').textContent=installed.length}
+function isSlotFree(row,start,poles){if(start<0||start+poles>12)return false;return !installed.some(d=>d.row===row&&start<d.start+d.def.poles&&start+poles>d.start)}\nfunction findSlot(poles){for(let row=0;row<2;row++){const occ=Array(12).fill(false);installed.filter(d=>d.row===row).forEach(d=>{for(let i=d.start;i<d.start+d.def.poles;i++)occ[i]=true});for(let i=0;i<=12-poles;i++){let ok=true;for(let j=i;j<i+poles;j++)if(occ[j])ok=false;if(ok)return{row,start:i}}}return null}
+function add(def,preferred=null){const slot=preferred&&isSlotFree(preferred.row,preferred.start,def.poles)?preferred:findSlot(def.poles);if(!slot){toast('Нет свободного места для '+def.poles+' мод.');return}const d=makeDevice(def,slot.row,slot.start);layout();select(d);updateStats();toast(def.name+' установлен')}
+function renderCatalog(filter=''){const el=document.getElementById('catalog');const list=catalog.filter(d=>(d.name+' '+d.spec).toLowerCase().includes(filter.toLowerCase()));document.getElementById('shown').textContent=list.length+' позиций';el.innerHTML=list.map(d=>'<div class="item" draggable="true" data-drag="'+d.id+'"><div class="itemIcon"><div class="mini '+(d.poles>=4?'four':d.poles===2?'two':'')+' '+(d.kind==='rcd'||d.kind==='dif'?'rcd':'')+'"></div></div><div><div class="itemName">'+d.name+'</div><div class="itemSpec">'+d.spec+'</div><button class="primary" data-add="'+d.id+'">＋ Добавить</button></div></div>').join('');el.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>add(catalog.find(d=>d.id===b.dataset.add)));el.querySelectorAll('[data-drag]').forEach(card=>card.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',card.dataset.drag);e.dataTransfer.effectAllowed='copy'}))}
+renderCatalog();select(null);updateStats();\n// Native drag-and-drop from the catalogue onto a DIN rail. Drop target is snapped to the nearest module.\nhost.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='copy'});host.addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain'),def=catalog.find(x=>x.id===id);if(!def)return;const rect=renderer.domElement.getBoundingClientRect();const nx=(e.clientX-rect.left)/rect.width*2-1,ny=-(e.clientY-rect.top)/rect.height*2+1;ray.setFromCamera(new T.Vector2(nx,ny),camera);const plane=new T.Plane(new T.Vector3(0,0,1),-.78),hit=new T.Vector3();if(!ray.ray.intersectPlane(plane,hit)){add(def);return}const row=hit.y>.0?0:1;const start=Math.max(0,Math.min(12-def.poles,Math.round((hit.x+1.39)/.23-def.poles/2)));if(isSlotFree(row,start,def.poles))add(def,{row,start});else{toast('Это место занято — выбран ближайший свободный слот');add(def)}});
 document.getElementById('search').addEventListener('input',e=>renderCatalog(e.target.value));
-document.getElementById('remove').onclick=()=>{if(!selected)return;devicesGroup.remove(selected.group);installed=installed.filter(d=>d!==selected);select(null);layout();updateStats();toast('Аппарат удалён')};
+document.getElementById('toggleDevice').onclick=()=>{if(!selected)return;if(selected.tripped){selected.tripped=false;selected.on=false}else selected.on=!selected.on;updateDeviceControls();toast(selected.on?'Аппарат включён':'Аппарат отключён')};document.getElementById('testDevice').onclick=()=>{if(!selected||!['rcd','dif'].includes(selected.def.kind))return;selected.tripped=true;selected.on=false;updateDeviceControls();toast('TEST: имитация срабатывания УЗО')};\ndocument.getElementById('remove').onclick=()=>{if(!selected)return;devicesGroup.remove(selected.group);installed=installed.filter(d=>d!==selected);select(null);layout();updateStats();toast('Аппарат удалён')};
 function moveSelected(dir){if(!selected)return;const d=selected,newStart=d.start+dir;if(newStart<0||newStart+d.def.poles>12){toast('Край DIN-рейки');return}const clash=installed.some(x=>x!==d&&x.row===d.row&&newStart<x.start+x.def.poles&&newStart+d.def.poles>x.start);if(clash){toast('Это место занято другим аппаратом');return}d.start=newStart;layout();select(d);toast('Положение изменено')}
 document.getElementById('leftMove').onclick=()=>moveSelected(-1);document.getElementById('rightMove').onclick=()=>moveSelected(1);
 document.getElementById('clear').onclick=()=>{installed.forEach(d=>devicesGroup.remove(d.group));installed=[];select(null);updateStats();toast('Щит очищен')};
@@ -119,7 +122,7 @@ function cameraUpdate(){camera.position.set(target.x+dist*Math.sin(theta)*Math.c
 cameraUpdate();
 renderer.domElement.addEventListener('pointerdown',e=>{down=true;moved=false;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
 renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-px,dy=e.clientY-py;if(Math.abs(dx)+Math.abs(dy)>3)moved=true;px=e.clientX;py=e.clientY;theta-=dx*.006;phi=Math.max(-.15,Math.min(1.1,phi+dy*.005));cameraUpdate()});
-renderer.domElement.addEventListener('pointerup',e=>{down=false;if(moved)return;const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(devicesGroup.children,true);if(hits.length){let o=hits[0].object;while(o&&!o.userData.owner)o=o.parent;if(o){const d=installed.find(x=>x.group===o.userData.owner);if(d)select(d)}}else select(null)});
+renderer.domElement.addEventListener('pointerup',e=>{down=false;if(moved)return;const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(devicesGroup.children,true);if(hits.length){let o=hits[0].object;while(o&&!o.userData.owner)o=o.parent;if(o){const d=installed.find(x=>x.group===o.userData.owner);if(d){const now=Date.now();if(now-lastTap<360){if(d.def.kind==='rcd'||d.def.kind==='dif'){d.tripped=true;d.on=false}else d.on=!d.on;select(d);updateDeviceControls();toast(d.tripped?'УЗО сработало':d.on?'Аппарат включён':'Аппарат отключён')}else select(d);lastTap=now}}}else select(null)});
 renderer.domElement.addEventListener('wheel',e=>{dist=Math.max(4.5,Math.min(15,dist+e.deltaY*.009));cameraUpdate()},{passive:true});
 let touchDist=0;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length===2)touchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)},{passive:true});renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length===2){const n=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);dist=Math.max(4.5,Math.min(15,dist+(touchDist-n)*.015));touchDist=n;cameraUpdate()}},{passive:true});
 function toast(s){const t=document.getElementById('toast');t.textContent=s;t.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.opacity=0,2100)}
