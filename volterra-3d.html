@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111820">
+<title>VOLTERRA — Electrical Documentary Simulator</title>
+<style>
+:root{--bg:#0d141b;--panel:#17222c;--panel2:#202e39;--line:#344652;--text:#eaf0f3;--muted:#91a2ad;--amber:#e3a34b;--green:#4ac18a;--red:#e46b65;--blue:#6aa9cf}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:13px/1.4 Inter,system-ui,Arial}
+#viewport{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#293844 0,#121d26 55%,#0b1117 100%)}canvas{display:block;width:100%;height:100%;touch-action:none}
+.top{position:absolute;z-index:5;top:0;left:0;right:0;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:linear-gradient(180deg,rgba(8,13,18,.96),rgba(8,13,18,.68));border-bottom:1px solid #ffffff16}
+.brand{font-size:15px;font-weight:800;letter-spacing:2px}.brand i{font-style:normal;color:var(--amber)}.sub{font-size:9px;color:var(--muted);letter-spacing:1.6px;margin-top:2px}
+.status{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:10px}.led{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+.panel{position:absolute;z-index:4;background:linear-gradient(145deg,#18242eF2,#101922F5);border:1px solid #52616b66;box-shadow:0 18px 55px #0008;backdrop-filter:blur(16px);border-radius:12px}
+.left{left:14px;top:76px;width:220px;max-height:calc(100% - 170px);overflow:auto;padding:13px}
+.right{right:14px;top:76px;width:230px;max-height:calc(100% - 170px);overflow:auto;padding:13px}
+.bottom{left:50%;transform:translateX(-50%);bottom:14px;display:flex;gap:5px;padding:7px;border-radius:13px}
+h3{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:#b9c7ce;margin:0 0 10px}.muted{color:var(--muted)}.tiny{font-size:10px}
+button{border:1px solid #465762;background:linear-gradient(180deg,#2b3b47,#1c2a34);color:#eaf0f3;padding:8px 10px;border-radius:7px;font:inherit;cursor:pointer;transition:.15s}
+button:active{transform:translateY(1px)}button.active,button.primary{border-color:#b77e35;background:linear-gradient(180deg,#bd853e,#815326);color:#fff}
+button.danger{border-color:#a44c49;background:#512d30}.full{width:100%;margin-top:7px;text-align:left}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.metric{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff12;padding:7px 0;font-size:11px}.metric b{font-variant-numeric:tabular-nums}
+.device{padding:9px;margin:6px 0;border:1px solid #ffffff17;border-radius:8px;background:linear-gradient(135deg,#263641,#19252e);cursor:pointer}
+.device.selected{border-color:var(--amber);box-shadow:0 0 0 1px #e3a34b44}.device b{font-size:11px;display:block}.device small{font-size:9px;color:var(--muted)}
+.pill{display:inline-block;padding:3px 6px;border-radius:4px;background:#ffffff12;font-size:9px;color:#c5d0d5}
+.section{margin:14px 0 7px;padding-top:10px;border-top:1px solid #ffffff16}
+#toast{position:absolute;z-index:10;bottom:78px;left:50%;transform:translateX(-50%);padding:9px 14px;border:1px solid #ffffff2a;border-radius:8px;background:#101920ee;color:#fff;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
+#hint{position:absolute;left:50%;top:68px;transform:translateX(-50%);z-index:3;padding:6px 10px;border-radius:20px;background:#111b23aa;color:#aab8bf;font-size:10px;pointer-events:none}
+#inspect{font-size:11px;color:#c2cdd2;line-height:1.55}.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:9px;color:var(--muted)}.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:4px}
+#drawer{display:none;position:absolute;z-index:8;inset:0;background:#071018d9;align-items:center;justify-content:center;padding:18px}
+#drawer .box{max-width:430px;width:100%;padding:20px;background:#17242e;border:1px solid #50616d;border-radius:14px;box-shadow:0 20px 70px #000}
+@media(max-width:700px){.top{height:52px;padding:0 10px}.brand{font-size:12px}.sub{font-size:8px}.status{font-size:9px}.left{left:8px;top:62px;width:166px;padding:9px;max-height:calc(100% - 138px)}.right{right:8px;top:auto;bottom:76px;width:166px;padding:9px;max-height:36%}.bottom{bottom:8px;max-width:calc(100% - 16px);overflow:auto}.bottom button{white-space:nowrap;padding:8px;font-size:10px}.left h3,.right h3{font-size:9px}.device{padding:7px}.device b{font-size:10px}button{padding:7px;font-size:10px}#hint{top:57px;font-size:9px}}
+</style>
+</head>
+<body>
+<div id="viewport"></div>
+<header class="top"><div><div class="brand">VOLTERRA <i>///</i> FIELD LAB</div><div class="sub">DOCUMENTARY ELECTRICAL INSTALLATION SIMULATOR · 230 V</div></div><div class="status"><span class="led"></span><span id="modeLabel">ОБЪЕКТ · КВАРТИРА 01</span><span class="pill">SIM v2.0</span></div></header>
+<div id="hint">Перетаскивай взгляд мышью · вращай сцену · нажми на аппарат для осмотра</div>
+<aside class="panel left">
+<h3>Объект / сценарий</h3>
+<div class="metric"><span>Площадь</span><b>68,4 м²</b></div><div class="metric"><span>Сеть</span><b>1Ф · 230 В</b></div><div class="metric"><span>Ввод</span><b>40 А</b></div><div class="metric"><span>Система</span><b>TN-C-S</b></div>
+<div class="section"><h3>Слои модели</h3>
+<button class="full active" id="showWalls">▣ Архитектура</button><button class="full active" id="showCables">⌁ Кабельные трассы</button><button class="full active" id="showLabels">▤ Маркировка</button>
+</div>
+<div class="section"><h3>Электрические группы</h3><div id="groups"></div></div>
+<div class="section"><h3>Документирование</h3><button class="full" id="report">▧ Сформировать акт осмотра</button><button class="full" id="reset">↺ Сбросить сценарий</button></div>
+</aside>
+<aside class="panel right">
+<h3>Щит распределительный</h3><div class="tiny muted">ЩР-01 · металлический корпус · DIN 35 мм</div>
+<div class="metric"><span>Напряжение</span><b id="voltage">230 В</b></div><div class="metric"><span>Ток нагрузки</span><b id="current">8,6 А</b></div><div class="metric"><span>Мощность</span><b id="power">1,98 кВт</b></div>
+<div class="section"><h3>Модульные аппараты</h3><div id="devices"></div></div>
+<div class="section"><h3>Осмотр аппарата</h3><div id="inspect">Выбери автомат или УЗО в 3D-сцене либо в списке.</div></div>
+<div class="section"><div class="legend"><span><i class="dot" style="background:#b94c42"></i>L · фаза</span><span><i class="dot" style="background:#477fc0"></i>N · нейтраль</span><span><i class="dot" style="background:#3d9d70"></i>PE · защита</span></div></div>
+</aside>
+<nav class="panel bottom">
+<button class="active" data-view="room">⌂ Объект</button><button data-view="panel">▥ Электрощит</button><button data-view="cutaway">◫ Разрез</button><button id="wireMode">⌁ Трассы</button><button id="explode">⤢ Взрыв-схема</button><button id="diagnose">✓ Диагностика</button>
+</nav>
+<div id="toast"></div>
+<div id="drawer"><div class="box"><h3>Документ осмотра</h3><div id="reportText" style="font-size:12px;line-height:1.65;color:#d0d9de"></div><button class="primary full" id="closeReport">Закрыть</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script>
+(()=>{
+const host=document.getElementById('viewport');
+if(!window.THREE){host.innerHTML='<div style="padding:90px 24px;color:white">Для загрузки 3D-модели требуется подключение к интернету. Открой приложение онлайн и перезапусти сцену.</div>';return}
+const THREE=window.THREE;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x101a22);scene.fog=new THREE.Fog(0x101a22,18,42);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.set(9,8,11);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xb9d7e8,0x26313a,2.1));
+const key=new THREE.DirectionalLight(0xffe1b5,3.2);key.position.set(6,12,8);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
+const fill=new THREE.DirectionalLight(0x78a9c7,1.3);fill.position.set(-8,5,-4);scene.add(fill);
+const mat=(c,m=0,r=.65)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
+const M={floor:mat(0x35434a),wall:mat(0x65727a),edge:mat(0x9ba5a8,.4),cab:mat(0x9da7a8,.72,.3),dark:mat(0x1d272d,.55,.42),plastic:mat(0xd8dedb,.08,.42),black:mat(0x20282b,.18,.38),steel:mat(0xaab5b7,.85,.25),amber:mat(0xd99a43,.55,.3),red:mat(0xb84d43,.2,.4),blue:mat(0x477fc0,.15,.4),green:mat(0x39956a,.15,.4),glass:new THREE.MeshStandardMaterial({color:0x9db7c2,transparent:true,opacity:.13,metalness:.25,roughness:.12}),label:mat(0xeff1e9,0,.8)};
+const root=new THREE.Group();scene.add(root);const room=new THREE.Group(),panelGroup=new THREE.Group(),wires=new THREE.Group(),labels=new THREE.Group();root.add(room,panelGroup,wires,labels);
+function box(g,x,y,z,sx,sy,sz,material,bevel=0){const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);return mesh}
+function cyl(g,x,y,z,r,h,material,rot=0){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,20),material);o.position.set(x,y,z);o.rotation.z=rot;o.castShadow=true;g.add(o);return o}
+function line(g,pts,color,r=.018){const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(16,pts.length*8),r,8,false),mat(color,.18,.38));g.add(mesh);return mesh}
+function textSprite(g,str,x,y,z,size=.12,color='#e8edf0'){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='rgba(12,20,26,.86)';ctx.fillRect(0,0,512,128);ctx.fillStyle=color;ctx.font='bold 54px Arial';ctx.fillText(str,18,82);const t=new THREE.CanvasTexture(c);const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));m.position.set(x,y,z);m.scale.set(size*4,size,1);g.add(m);return m}
+const floor=box(room,0,-.12,0,11,.22,8,M.floor);floor.receiveShadow=true;
+const walls=[];walls.push(box(room,0,1.5,-4,11,3,.14,M.wall));walls.push(box(room,-5.5,1.5,0,.14,3,8,M.wall));walls.push(box(room,5.5,1.5,0,.14,3,8,M.wall));
+box(room,0,3.05,0,11,.12,8,mat(0x293740));
+for(let x=-5;x<=5;x+=1)for(let z=-3.5;z<=3.5;z+=1){const p=box(room,x,-.002,z,.012,.008,7.8,mat(0x607079));p.castShadow=false}
+const roomNames=[['КУХНЯ',-3,1.9,-2.7],['ГОСТИНАЯ',1.8,1.9,-2.7],['СПАЛЬНЯ',-3,1.9,2.6],['САНУЗЕЛ',2.1,1.9,2.6]];
+roomNames.forEach(a=>textSprite(labels,a[0],a[1],a[2],a[3],.13));
+box(room,-1.2,.9,-.3,.12,1.8,7.2,M.edge);box(room,1.2,.9,-.3,.12,1.8,7.2,M.edge);box(room,-.6,.9,-1.2,3.5,1.8,.12,M.edge);box(room,3.35,.9,-.3,.12,1.8,7.2,M.edge);
+function furniture(x,z,w,d,color){box(room,x,.28,z,w,.56,d,mat(color,.05,.8));box(room,x,.58,z,w*.88,.06,d*.88,mat(0x9a8b76))}
+furniture(-3,-2.4,1.4,.8,0x665d54);furniture(2,-2.4,1.5,.9,0x505b60);furniture(-3,2.4,1.6,1,0x5d6570);
+const outletPoints=[[-4.5,.35,-3.6],[-.2,.35,-3.6],[4.4,.35,-3.6],[-4.5,.35,3.5],[4.4,.35,3.5],[0,.35,3.5]];
+outletPoints.forEach((p,i)=>{box(room,p[0],p[1],p[2],.18,.18,.08,M.plastic);cyl(room,p[0]-.04,p[1],p[2]+.05,.018,.01,M.dark,Math.PI/2);cyl(room,p[0]+.04,p[1],p[2]+.05,.018,.01,M.dark,Math.PI/2)});
+const panelAnchor=new THREE.Group();panelAnchor.position.set(4.5,1.25,0);panelAnchor.rotation.y=-Math.PI/2;root.add(panelAnchor);
+box(panelGroup,0,0,0,1.5,2.2,.22,M.dark);box(panelGroup,0,0,.14,1.42,2.1,.08,M.cab);box(panelGroup,0,0,.19,1.32,2,.035,M.glass);
+box(panelGroup,0,0,.225,1.15,1.72,.035,M.dark);
+box(panelGroup,0,.88,.25,1.18,.12,.08,M.steel);textSprite(labels,'VOLTERRA  ЩР-01',0,.88,.32,.09);
+box(panelGroup,0,-.86,.24,1.18,.08,.07,M.steel);
+const rail=box(panelGroup,0,.12,.34,1.08,.055,.12,M.steel);rail.position.z=.34;
+for(let i=0;i<8;i++){const screw=cyl(panelGroup,-.5+i*.145,.12,.43,.025,.02,M.dark,Math.PI/2);screw.rotation.x=Math.PI/2}
+const devDefs=[
+{id:'QF0',type:'Вводной автомат',model:'ВА47-29 · 2P',rating:'C40',amps:40,kind:'mcb',x:-.43,group:'Ввод'},
+{id:'QF1',type:'Автомат линии',model:'ВА47-29 · 1P',rating:'C16',amps:16,kind:'mcb',x:-.17,group:'Розетки кухни'},
+{id:'QF2',type:'Автомат линии',model:'ВА47-29 · 1P',rating:'C16',amps:16,kind:'mcb',x:.09,group:'Розетки комнат'},
+{id:'QF3',type:'Автомат освещения',model:'ВА47-29 · 1P',rating:'C10',amps:10,kind:'mcb',x:.35,group:'Освещение'},
+{id:'QD1',type:'УЗО',model:'ВД1-63 · 2P',rating:'40A / 30mA',amps:40,kind:'rcd',x:.61,group:'Защита утечки'}
+];
+const devices=[];let selected=null,exploded=false,showCable=true,showWall=true,showLabel=true,wireMode=false,cutaway=false;
+function makeBreaker(d){const g=new THREE.Group();g.position.set(d.x,.42,.49);panelGroup.add(g);d.obj=g;
+box(g,0,0,0,.235,.78,.28,M.plastic);box(g,0,.32,.147,.19,.09,.018,M.label);
+textSprite(g,d.id,0,.325,.18,.045,'#18232a');textSprite(g,d.rating,0,.19,.18,.052,'#18232a');
+box(g,0,-.13,.158,.09,.22,.04,M.black);const lever=box(g,0,-.12,.19,.055,.19,.045,mat(0x343e43,.25,.3));lever.rotation.x=-.25;d.lever=lever;
+box(g,-.08,-.32,.15,.05,.06,.02,M.dark);box(g,.08,-.32,.15,.05,.06,.02,M.dark);
+for(let y of [-.35,.35]){cyl(g,-.07,y,.18,.018,.014,M.steel,Math.PI/2);cyl(g,.07,y,.18,.018,.014,M.steel,Math.PI/2)}
+box(g,0,-.43,.04,.17,.035,.08,M.steel);d.mesh=g;g.userData.device=d;devices.push(d);return g}
+devDefs.forEach(makeBreaker);
+box(panelGroup,-.48,.88,.37,.12,.08,.08,M.red);box(panelGroup,.48,.88,.37,.12,.08,.08,M.green);
+for(let i=0;i<6;i++){cyl(panelGroup,-.47+i*.188,-.64,.48,.035,.025,M.steel,Math.PI/2)}
+// neutral and protective-earth terminal blocks
+box(panelGroup,-.35,-.73,.34,.36,.1,.14,M.blue);box(panelGroup,.25,-.73,.34,.36,.1,.14,M.green);
+for(let i=0;i<5;i++){cyl(panelGroup,-.48+i*.065,-.73,.43,.014,.018,M.steel,Math.PI/2);cyl(panelGroup,.12+i*.065,-.73,.43,.014,.018,M.steel,Math.PI/2)}
+// cable routes: phase, neutral and PE, intentionally separated
+const routeData=[
+{c:0xb94c42,p:[[-.43,.83,.5],[-.43,.99,.6],[-.43,1.05,.65],[.4,1.05,.65],[.4,.82,.52]]},
+{c:0x477fc0,p:[[.61,-.02,.52],[.61,-.55,.56],[.25,-.62,.56],[.25,-.66,.47]]},
+{c:0x39956a,p:[[.35,-.02,.52],[.35,-.56,.58],[.25,-.62,.58],[.25,-.66,.47]]}
+];routeData.forEach(r=>line(panelGroup,r.p,r.c,.012));
+function roomCable(points,color){return line(wires,points,color,.025)}
+const cable1=roomCable([[-4.5,.18,-3.6],[-4.5,.2,-3.9],[-4.5,.2,-3.9],[-4.5,2.5,-3.9],[-3,2.5,-3.9],[4.5,2.5,-3.9],[4.5,.2,-3.6]],0xb94c42);
+const cable2=roomCable([[-.2,.18,-3.6],[-.2,.2,-3.9],[-.2,2.45,-3.9],[3.9,2.45,-3.9],[4.5,2.45,-2.8]],0x477fc0);
+const cable3=roomCable([[0,.18,3.5],[0,.2,3.9],[4.4,.2,3.9],[4.4,2.4,3.9],[4.5,2.4,1.2]],0x39956a);
+const panelDoor=new THREE.Group();panelGroup.add(panelDoor);box(panelDoor,0,0,.57,1.34,1.95,.035,M.glass);box(panelDoor,.58,0,.59,.035,1.98,.04,M.steel);
+function setDoor(v){panelDoor.visible=v}
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let dragging=false,lastX=0,lastY=0,rotY=0,rotX=0.25,zoom=13,target=new THREE.Vector3(0,.8,0),view='room';
+function cameraView(v){view=v;document.getElementById('modeLabel').textContent=v==='room'?'ОБЪЕКТ · КВАРТИРА 01':v==='panel'?'ЩИТ · МОДУЛЬНЫЕ АППАРАТЫ':'РАЗРЕЗ · МОНТАЖ';if(v==='room'){target.set(0,.7,0);zoom=13;panelDoor.visible=true;panelGroup.visible=true;room.visible=true}else{target.set(4.5,1.2,0);zoom=v==='panel'?4.2:5.8;panelDoor.visible=v==='panel';panelGroup.visible=true;room.visible=v==='cutaway';}document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));}
+function updateCamera(){const a=rotY,e=rotX;camera.position.set(target.x+zoom*Math.sin(a)*Math.cos(e),target.y+zoom*Math.sin(e),target.z+zoom*Math.cos(a)*Math.cos(e));camera.lookAt(target)}
+cameraView('room');rotY=.72;rotX=.38;updateCamera();
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;rotY-=dx*.006;rotX=Math.max(-.1,Math.min(1.25,rotX+dy*.005));updateCamera()});
+renderer.domElement.addEventListener('pointerup',e=>{dragging=false;const r=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(devices.map(d=>d.obj),true);if(hits.length){let o=hits[0].object;while(o&&!o.userData.device)o=o.parent;if(o)selectDevice(o.userData.device)}});
+renderer.domElement.addEventListener('wheel',e=>{zoom=Math.max(3,Math.min(22,zoom+e.deltaY*.012));updateCamera()},{passive:true});
+function toast(s){const t=document.getElementById('toast');t.textContent=s;t.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.opacity=0,2200)}
+function selectDevice(d){selected=d;devices.forEach(x=>x.obj.scale.setScalar(x===d?1.06:1));document.querySelectorAll('.device').forEach(el=>el.classList.toggle('selected',el.dataset.id===d.id));document.getElementById('inspect').innerHTML='<b>'+d.id+' · '+d.type+'</b><br>'+d.model+'<br>Номинал: '+d.rating+'<br>Назначение: '+d.group+'<br>Состояние: '+(d.on===false?'ОТКЛЮЧЁН':'ВКЛЮЧЁН')+'<br><button class="full" id="toggleSelected">'+(d.on===false?'Включить аппарат':'Отключить аппарат')+'</button>';document.getElementById('toggleSelected').onclick=()=>toggleDevice(d)}
+function toggleDevice(d){d.on=d.on===false?true:false;d.lever.position.y=d.on===false?-.19:-.13;d.lever.rotation.x=d.on===false?.3:-.25;d.obj.children[0].material=d.on===false?mat(0x747c7e):M.plastic;selectDevice(d);updateMetrics();toast(d.id+': '+(d.on===false?'отключён':'включён'))}
+function updateMetrics(){const load=devices.filter(d=>d.on!==false).length;const amps=(devices.filter(d=>d.on!==false&&d.kind==='mcb').length*2.15).toFixed(1);document.getElementById('current').textContent=amps+' А';document.getElementById('power').textContent=(Number(amps)*.23).toFixed(2)+' кВт';document.getElementById('voltage').textContent=load?'230 В':'0 В';document.getElementById('groups').innerHTML=devDefs.slice(1,4).map(d=>'<div class="metric"><span>'+d.group+'</span><b style="color:'+(d.on===false?'#e46b65':'#4ac18a')+'">'+(d.on===false?'OFF':'ON')+'</b></div>').join('')}
+function renderDevices(){document.getElementById('devices').innerHTML=devices.map(d=>'<div class="device" data-id="'+d.id+'"><b>'+d.id+' · '+d.rating+'</b><small>'+d.type+' · '+d.model+'</small><div class="row" style="justify-content:space-between;margin-top:6px"><span class="pill">'+d.group+'</span><span style="font-size:9px;color:'+(d.on===false?'#e46b65':'#4ac18a')+'">'+(d.on===false?'ОТКЛ':'ВКЛ')+'</span></div></div>').join('');document.querySelectorAll('.device').forEach(el=>el.onclick=()=>selectDevice(devices.find(d=>d.id===el.dataset.id)))}
+devices.forEach(d=>d.on=true);renderDevices();updateMetrics();
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>cameraView(b.dataset.view));
+document.getElementById('showWalls').onclick=e=>{showWall=!showWall;room.visible=showWall;e.currentTarget.classList.toggle('active',showWall)};
+document.getElementById('showCables').onclick=e=>{showCable=!showCable;wires.visible=showCable;e.currentTarget.classList.toggle('active',showCable)};
+document.getElementById('showLabels').onclick=e=>{showLabel=!showLabel;labels.visible=showLabel;e.currentTarget.classList.toggle('active',showLabel)};
+document.getElementById('wireMode').onclick=e=>{wireMode=!wireMode;e.currentTarget.classList.toggle('active',wireMode);toast(wireMode?'Режим осмотра кабельных трасс':'Обычный режим')};
+document.getElementById('explode').onclick=e=>{exploded=!exploded;devices.forEach((d,i)=>d.obj.position.y=.42+(exploded?(i-2)*.22:0));e.currentTarget.classList.toggle('active',exploded);toast(exploded?'Взрыв-схема: аппараты разнесены':'Сборка восстановлена')};
+document.getElementById('diagnose').onclick=()=>{const off=devices.filter(d=>d.on===false);toast(off.length?'Обнаружено отключённых аппаратов: '+off.map(d=>d.id).join(', '):'Проверка пройдена: видимых отключений нет');};
+document.getElementById('reset').onclick=()=>{devices.forEach(d=>{d.on=true;d.obj.position.y=.42;d.lever.position.y=-.13;d.lever.rotation.x=-.25;d.obj.children[0].material=M.plastic});exploded=false;renderDevices();updateMetrics();toast('Сценарий восстановлен')};
+document.getElementById('report').onclick=()=>{document.getElementById('reportText').innerHTML='<b>VOLTERRA FIELD REPORT / ЩР-01</b><br>Объект: учебная квартира 68,4 м²<br>Сеть: 1Ф, 230 В, TN-C-S<br>Состав: вводной автомат, групповые автоматы, УЗО, N/PE-шины.<br>Визуальная модель демонстрирует компоновку и принцип работы модульных аппаратов. Параметры условные, не являются проектом для реального монтажа.<br><br><b>Состояние:</b> '+devices.filter(d=>d.on!==false).length+' из '+devices.length+' аппаратов включено.<br><b>Контроль:</b> необходима проверка специалистом по фактической схеме и измерениям.';document.getElementById('drawer').style.display='flex'};
+document.getElementById('closeReport').onclick=()=>document.getElementById('drawer').style.display='none';
+document.getElementById('drawer').onclick=e=>{if(e.target.id==='drawer')e.currentTarget.style.display='none'};
+document.getElementById('reset').click();
+function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script>
+</body></html>
