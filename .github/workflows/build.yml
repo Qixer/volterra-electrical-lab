@@ -5,6 +5,7 @@ name: Build VOLTERRA APK
   push:
     paths:
       - 'VOLTERRA_Electrical_Lab.zip'
+      - 'volterra-3d.html'
       - '.github/workflows/build.yml'
 
 jobs:
@@ -32,22 +33,20 @@ jobs:
           echo "Archive contents:"
           unzip -Z1 VOLTERRA_Electrical_Lab.zip | head -80
 
+      - name: Install redesigned 3D simulator
+        run: |
+          test -f iek_android/app/src/main/assets/index.html
+          cp volterra-3d.html iek_android/app/src/main/assets/index.html
+          echo "3D simulator installed in Android WebView assets."
+
       - name: Build APK
         run: |
-          if [ -d "iek_android" ]; then
-            cd iek_android
-          elif [ -f "settings.gradle" ] || [ -f "settings.gradle.kts" ] || [ -f "build.gradle" ] || [ -f "build.gradle.kts" ]; then
-            :
-          else
-            echo "Gradle project not found. Top-level files:"
-            find . -maxdepth 3 \( -name settings.gradle -o -name settings.gradle.kts -o -name build.gradle -o -name build.gradle.kts \) -print
-            exit 1
-          fi
+          cd iek_android
           gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: VOLTERRA-Electrical-Lab-APK
-          path: '**/app/build/outputs/apk/debug/app-debug.apk'
+          name: VOLTERRA-Electrical-Lab-3D-APK
+          path: iek_android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
