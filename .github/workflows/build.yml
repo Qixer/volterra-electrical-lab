@@ -8,6 +8,7 @@ name: Build VOLTERRA APK
     paths:
       - '.github/workflows/build.yml'
       - 'volterra-3d.html'
+      - 'three.min.js'
 
 jobs:
   build:
@@ -38,6 +39,7 @@ jobs:
         run: |
           test -f iek_android/app/src/main/assets/index.html
           cp volterra-3d.html iek_android/app/src/main/assets/index.html
+          cp three.min.js iek_android/app/src/main/assets/three.min.js
           MANIFEST="iek_android/app/src/main/AndroidManifest.xml"
           grep -q 'android.permission.INTERNET' "$MANIFEST" || sed -i '/<manifest[[:space:]>]/a\    <uses-permission android:name="android.permission.INTERNET" />' "$MANIFEST"
           echo "3D simulator installed; internet permission verified for the 3D engine CDN."
