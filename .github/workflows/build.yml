@@ -1,7 +1,7 @@
-name: VOLTERRA APK Build
+name: Build Android APK
 
-'on':
-  workflow_dispatch: {}
+on:
+  workflow_dispatch:
   push:
     paths:
       - '*.zip'
@@ -10,37 +10,33 @@ name: VOLTERRA APK Build
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Java 17
+      - name: Install Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: 17
 
-            - name: Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-
-      - name: Gradle
+      - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -q VOLTERRA_Electrical_Lab.zip -d project
+        run: |
+          unzip -q IEK_Apartment_Workshop_Android_Project.zip -d .
 
       - name: Build APK
         run: |
-          cd project/iek_android
+          cd iek_android
           gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: VOLTERRA-APK
-          path: project/iek_android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          name: IEK-Apartment-Workshop-APK
+          path: iek_android/app/build/outputs/apk/debug/app-debug.apk
