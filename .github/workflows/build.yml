@@ -37,7 +37,9 @@ jobs:
         run: |
           test -f iek_android/app/src/main/assets/index.html
           cp volterra-3d.html iek_android/app/src/main/assets/index.html
-          echo "3D simulator installed in Android WebView assets."
+          MANIFEST="iek_android/app/src/main/AndroidManifest.xml"
+          grep -q 'android.permission.INTERNET' "$MANIFEST" || sed -i '/<manifest[[:space:]>]/a\    <uses-permission android:name="android.permission.INTERNET" />' "$MANIFEST"
+          echo "3D simulator installed; internet permission verified for the 3D engine CDN."
 
       - name: Build APK
         run: |
